@@ -62,5 +62,22 @@
       "./jest.setup.js"
     ],
     "moduleNameMapper": {}
+  },
+  "overrides": {
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2",
+    "glob@^13.0.0": "^15.0.20",
+    "minimatch@^9.0.0": "^11.0.31",
+    "minimatch@^10.0.0": "^11.0.31",
+    "parse5": "^8.1.1",
+    "postcss": "^8.5.35",
+    "uuid": "^11.1.1",
+    "expo-router": {
+      "semver": "^7.8.6"
+    },
+    "react-native-worklets": {
+      "semver": "^7.8.6"
+    }
   }
 }
