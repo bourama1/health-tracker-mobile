@@ -103,6 +103,7 @@ export interface WorkoutSession {
   notes?: string;
   day_id?: number;
   day_name?: string;
+  session_custom_name?: string;
   plan_name?: string;
   logs: WorkoutLog[];
 }

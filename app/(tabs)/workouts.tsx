@@ -44,6 +44,7 @@ import {
   addWorkout,
   updateDayExercises,
 } from '@/src/services/api';
+import EditWorkoutDialog from '@/components/EditWorkoutDialog';
 import { toDateStr } from '@/src/utils/date';
 import {
   WorkoutPlan,
@@ -891,6 +892,7 @@ function HistoryPanel() {
   const [history, setHistory] = useState<WorkoutSession[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [editing, setEditing] = useState<WorkoutSession | null>(null);
 
   const fetchHistory = useCallback(async () => {
     try {
@@ -935,49 +937,69 @@ function HistoryPanel() {
       {history.map((session) => (
         <List.Accordion
           key={session.id}
-          title={`${session.date} — ${session.day_name}`}
+          title={`${session.date} — ${session.session_custom_name || session.day_name}`}
           description={session.plan_name}
           left={(props) => <List.Icon {...props} icon="calendar-check" />}
           style={styles.historyAccordion}
         >
           <View style={styles.historyDetails}>
+            <Button
+              compact
+              icon="pencil"
+              style={{ alignSelf: 'flex-start' }}
+              onPress={() => setEditing(session)}
+            >
+              Edit
+            </Button>
             {session.notes && (
               <Text style={styles.historyNotes}>"{session.notes}"</Text>
             )}
-            <DataTable>
-              <DataTable.Header>
-                <DataTable.Title>Exercise</DataTable.Title>
-                <DataTable.Title numeric>Sets</DataTable.Title>
-                <DataTable.Title numeric>Volume</DataTable.Title>
-              </DataTable.Header>
+            {session.logs.length > 0 && (
+              <DataTable>
+                <DataTable.Header>
+                  <DataTable.Title>Exercise</DataTable.Title>
+                  <DataTable.Title numeric>Sets</DataTable.Title>
+                  <DataTable.Title numeric>Volume</DataTable.Title>
+                </DataTable.Header>
 
-              {Object.values(
-                session.logs.reduce((acc: any, log) => {
-                  if (!acc[log.exercise_id]) {
-                    acc[log.exercise_id] = {
-                      name: log.exercise_name,
-                      sets: 0,
-                      volume: 0,
-                    };
-                  }
-                  acc[log.exercise_id].sets += 1;
-                  acc[log.exercise_id].volume +=
-                    (log.weight || 0) * (log.reps || 0);
-                  return acc;
-                }, {})
-              ).map((ex: any, i) => (
-                <DataTable.Row key={i}>
-                  <DataTable.Cell>{ex.name}</DataTable.Cell>
-                  <DataTable.Cell numeric>{ex.sets}</DataTable.Cell>
-                  <DataTable.Cell numeric>
-                    {Math.round(ex.volume)}kg
-                  </DataTable.Cell>
-                </DataTable.Row>
-              ))}
-            </DataTable>
+                {Object.values(
+                  session.logs.reduce((acc: any, log) => {
+                    if (!acc[log.exercise_id]) {
+                      acc[log.exercise_id] = {
+                        name: log.exercise_name,
+                        sets: 0,
+                        volume: 0,
+                      };
+                    }
+                    acc[log.exercise_id].sets += 1;
+                    acc[log.exercise_id].volume +=
+                      (log.weight || 0) * (log.reps || 0);
+                    return acc;
+                  }, {})
+                ).map((ex: any, i) => (
+                  <DataTable.Row key={i}>
+                    <DataTable.Cell>{ex.name}</DataTable.Cell>
+                    <DataTable.Cell numeric>{ex.sets}</DataTable.Cell>
+                    <DataTable.Cell numeric>
+                      {Math.round(ex.volume)}kg
+                    </DataTable.Cell>
+                  </DataTable.Row>
+                ))}
+              </DataTable>
+            )}
           </View>
         </List.Accordion>
       ))}
+      {editing && (
+        <EditWorkoutDialog
+          session={editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => {
+            setEditing(null);
+            fetchHistory();
+          }}
+        />
+      )}
     </ScrollView>
   );
 }
