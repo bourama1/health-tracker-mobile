@@ -52,7 +52,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="sleep"
         options={{
-          title: 'Sleep',
+          title: 'Health',
           tabBarIcon: ({ color }) => <TabBarIcon name="bed" color={color} />,
         }}
       />

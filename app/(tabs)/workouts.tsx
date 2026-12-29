@@ -44,6 +44,7 @@ import {
   addWorkout,
   updateDayExercises,
 } from '@/src/services/api';
+import { splitNotes, summarizeExercises } from '@/src/utils/workoutSummary';
 import EditWorkoutDialog from '@/components/EditWorkoutDialog';
 import { toDateStr } from '@/src/utils/date';
 import {
@@ -934,62 +935,60 @@ function HistoryPanel() {
           No history yet.
         </Text>
       )}
-      {history.map((session) => (
-        <List.Accordion
-          key={session.id}
-          title={`${session.date} — ${session.session_custom_name || session.day_name}`}
-          description={session.plan_name}
-          left={(props) => <List.Icon {...props} icon="calendar-check" />}
-          style={styles.historyAccordion}
-        >
-          <View style={styles.historyDetails}>
-            <Button
-              compact
-              icon="pencil"
-              style={{ alignSelf: 'flex-start' }}
-              onPress={() => setEditing(session)}
-            >
-              Edit
-            </Button>
-            {session.notes && (
-              <Text style={styles.historyNotes}>"{session.notes}"</Text>
-            )}
-            {session.logs.length > 0 && (
-              <DataTable>
-                <DataTable.Header>
-                  <DataTable.Title>Exercise</DataTable.Title>
-                  <DataTable.Title numeric>Sets</DataTable.Title>
-                  <DataTable.Title numeric>Volume</DataTable.Title>
-                </DataTable.Header>
-
-                {Object.values(
-                  session.logs.reduce((acc: any, log) => {
-                    if (!acc[log.exercise_id]) {
-                      acc[log.exercise_id] = {
-                        name: log.exercise_name,
-                        sets: 0,
-                        volume: 0,
-                      };
-                    }
-                    acc[log.exercise_id].sets += 1;
-                    acc[log.exercise_id].volume +=
-                      (log.weight || 0) * (log.reps || 0);
-                    return acc;
-                  }, {})
-                ).map((ex: any, i) => (
-                  <DataTable.Row key={i}>
-                    <DataTable.Cell>{ex.name}</DataTable.Cell>
-                    <DataTable.Cell numeric>{ex.sets}</DataTable.Cell>
-                    <DataTable.Cell numeric>
-                      {Math.round(ex.volume)}kg
-                    </DataTable.Cell>
-                  </DataTable.Row>
-                ))}
-              </DataTable>
-            )}
-          </View>
-        </List.Accordion>
-      ))}
+      {history.map((session) => {
+        const exercises = summarizeExercises(session.logs);
+        const { figures, text } = splitNotes(session.notes);
+        return (
+          <List.Accordion
+            key={session.id}
+            title={`${session.date} — ${session.session_custom_name || session.day_name}`}
+            description={
+              session.plan_name || figures.slice(1, 3).join(' · ') || undefined
+            }
+            left={(props) => <List.Icon {...props} icon="calendar-check" />}
+            style={styles.historyAccordion}
+          >
+            <View style={styles.historyDetails}>
+              <Button
+                compact
+                icon="pencil"
+                style={{ alignSelf: 'flex-start' }}
+                onPress={() => setEditing(session)}
+              >
+                Edit
+              </Button>
+              {figures.length > 0 && (
+                <Text style={{ marginBottom: 8 }}>{figures.join(' · ')}</Text>
+              )}
+              {text !== '' && <Text style={styles.historyNotes}>"{text}"</Text>}
+              {exercises.length > 0 && (
+                <DataTable>
+                  <DataTable.Header>
+                    <DataTable.Title style={{ flex: 3 }}>
+                      Exercise
+                    </DataTable.Title>
+                    <DataTable.Title numeric>Sets</DataTable.Title>
+                    <DataTable.Title numeric style={{ flex: 2 }}>
+                      Best
+                    </DataTable.Title>
+                  </DataTable.Header>
+                  {exercises.map((ex) => (
+                    <DataTable.Row key={ex.id}>
+                      <DataTable.Cell style={{ flex: 3 }}>
+                        {ex.name}
+                      </DataTable.Cell>
+                      <DataTable.Cell numeric>{ex.sets}</DataTable.Cell>
+                      <DataTable.Cell numeric style={{ flex: 2 }}>
+                        {ex.best || ex.time || '—'}
+                      </DataTable.Cell>
+                    </DataTable.Row>
+                  ))}
+                </DataTable>
+              )}
+            </View>
+          </List.Accordion>
+        );
+      })}
       {editing && (
         <EditWorkoutDialog
           session={editing}
