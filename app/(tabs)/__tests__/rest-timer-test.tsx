@@ -23,6 +23,8 @@ const timer = () => (
 );
 
 it('schedules one alert per rest and cancels it when the timer goes away', async () => {
+  // A slow machine must not eat into the 90 seconds
+  jest.spyOn(Date, 'now').mockReturnValue(1_767_000_000_000);
   const view = render(timer());
   await act(async () => {});
   for (let i = 0; i < 3; i++) {
