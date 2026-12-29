@@ -25,6 +25,7 @@ import {
 } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
 import api from '@/src/services/api';
+import { toDateStr } from '@/src/utils/date';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
@@ -36,9 +37,7 @@ export default function PhotosScreen() {
   const [selectedDate2, setSelectedDate2] = useState('');
   const [photos1, setPhotos1] = useState<any>(null);
   const [photos2, setPhotos2] = useState<any>(null);
-  const [uploadDate, setUploadDate] = useState(
-    new Date().toISOString().split('T')[0]
-  );
+  const [uploadDate, setUploadDate] = useState(toDateStr(new Date()));
   const [isUploading, setIsUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [visible, setVisible] = useState(false);

@@ -29,6 +29,7 @@ import {
   completeTodoTask,
   uncompleteTodoTask,
 } from '@/src/services/api';
+import { toDateStr } from '@/src/utils/date';
 
 const STATS = [
   { key: 'strength', label: 'STR', color: '#e53935', icon: '💪' },
@@ -87,7 +88,7 @@ export default function TodoList() {
       const res = await getTodoTasks(status);
       let data = res.data || [];
       if (filter === 'overdue') {
-        const today = new Date().toISOString().split('T')[0];
+        const today = toDateStr(new Date());
         data = data.filter(
           (t: Task) => t.due_date && t.due_date < today && t.completed === 0
         );
@@ -286,7 +287,10 @@ export default function TodoList() {
               style={{ margin: 0 }}
             />
             <Text
-              style={[styles.taskTitle, task.completed && styles.taskTitleDone]}
+              style={[
+                styles.taskTitle,
+                !!task.completed && styles.taskTitleDone,
+              ]}
               numberOfLines={1}
             >
               {task.title}

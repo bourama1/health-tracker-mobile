@@ -28,11 +28,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { aiAnalyze, aiChat } from '@/src/services/api';
 
 const AI_PROVIDERS = [
-  { value: 'groq', label: 'Groq (Free/Fast)', model: 'Llama 3.3 70B' },
+  { value: 'groq', label: 'Groq (Free/Fast)', model: 'GPT-OSS 120B' },
   {
     value: 'gemini',
     label: 'Google Gemini (Free Tier)',
-    model: 'Gemini 2.0 Flash',
+    model: 'Gemini 3.6 Flash',
   },
   { value: 'openai', label: 'OpenAI (Paid)', model: 'GPT-4o mini' },
 ];

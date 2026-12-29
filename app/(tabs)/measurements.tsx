@@ -28,6 +28,7 @@ import {
   addMeasurement,
   deleteMeasurement,
 } from '@/src/services/api';
+import { toDateStr } from '@/src/utils/date';
 import { Measurement } from '@/src/services/types';
 import AiInsights from '@/components/AiInsights';
 import Sparkline from '@/components/Common/Sparkline';
@@ -65,7 +66,7 @@ export default function MeasurementsScreen() {
   const [visible, setVisible] = useState(false);
   const [selectedMetric, setSelectedMetric] = useState('bodyweight');
   const [formData, setFormData] = useState<any>({
-    date: new Date().toISOString().split('T')[0],
+    date: toDateStr(new Date()),
     bodyweight: '',
     body_fat: '',
     chest: '',
@@ -268,7 +269,7 @@ export default function MeasurementsScreen() {
             <DataTable.Title numeric>Weight</DataTable.Title>
             <DataTable.Title numeric>Fat%</DataTable.Title>
             <DataTable.Title numeric>VO2</DataTable.Title>
-            <DataTable.Title numeric></DataTable.Title>
+            <DataTable.Title numeric>{null}</DataTable.Title>
           </DataTable.Header>
 
           {measurements.map((m: any) => (

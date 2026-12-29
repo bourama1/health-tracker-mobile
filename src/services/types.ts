@@ -66,6 +66,7 @@ export interface WorkoutExercise {
   order: number;
   notes?: string;
   rest_seconds?: number;
+  tempo?: string;
 }
 
 export interface WorkoutDay {
