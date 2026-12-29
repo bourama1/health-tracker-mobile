@@ -36,6 +36,8 @@ export const syncGarmin = (days: number, tz: string) =>
     `/garmin/sync?days=${days}&tz=${encodeURIComponent(tz)}`
   );
 
+export const getActivity = () => api.get<any[]>('/activity');
+
 // Measurements
 export const getMeasurements = () => api.get<Measurement[]>('/measurements');
 export const addMeasurement = (data: Partial<Measurement>) =>
