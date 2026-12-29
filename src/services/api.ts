@@ -11,7 +11,7 @@ import {
   WorkoutStats,
 } from './types';
 
-const API_BASE_URL = 'https://health-tracker-mb.duckdns.org/api';
+const API_BASE_URL = 'https://health-tracker-backend-cenc.onrender.com/api';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
