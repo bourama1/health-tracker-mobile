@@ -21,13 +21,17 @@ import {
   ProgressBar,
 } from 'react-native-paper';
 import { Dimensions } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import {
+  getMeasurements,
   getNutritionDiary,
+  getNutritionProfile,
   getNutritionSummary,
   addNutritionMeal,
   deleteNutritionMeal,
 } from '@/src/services/api';
 import { toDateStr } from '@/src/utils/date';
+import { NutritionProfile, macroTargets } from '@/src/utils/macroTargets';
 
 const { width } = Dimensions.get('window');
 
@@ -44,25 +48,29 @@ const MacroBar = ({
   label,
   value,
   color,
-  max = 100,
+  unit = 'g',
+  target,
 }: {
   label: string;
   value: number;
   color: string;
-  max?: number;
+  unit?: string;
+  target?: number;
 }) => (
   <View style={{ marginBottom: 12 }}>
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
       <Text style={{ fontSize: 12 }}>{label}</Text>
-      <Text style={{ fontSize: 12, fontWeight: 'bold', color }}>
-        {Math.round(value)}g
+      <Text style={{ fontSize: 12, fontWeight: 'bold' }}>
+        {`${Math.round(value)}${target ? ` / ${target}` : ''} ${unit}`}
       </Text>
     </View>
-    <ProgressBar
-      progress={Math.min(value / max, 1)}
-      color={color}
-      style={{ height: 8, borderRadius: 4, marginTop: 4 }}
-    />
+    {!!target && (
+      <ProgressBar
+        progress={Math.min(value / target, 1)}
+        color={color}
+        style={{ height: 8, borderRadius: 4, marginTop: 4 }}
+      />
+    )}
   </View>
 );
 
@@ -71,6 +79,12 @@ export default function NutritionScreen() {
   const [loading, setLoading] = useState(true);
   const [meals, setMeals] = useState<any[]>([]);
   const [diaries, setDiaries] = useState<any[]>([]);
+  // What the targets are made from; undefined until loaded
+  const [body, setBody] = useState<{
+    weight?: number | null;
+    profile: NutritionProfile | null;
+  }>();
+  const targets = macroTargets(body?.weight, body?.profile);
   const [dialogVisible, setDialogVisible] = useState(false);
   const [form, setForm] = useState({
     date: todayStr(),
@@ -104,6 +118,19 @@ export default function NutritionScreen() {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([getMeasurements(), getNutritionProfile()])
+        .then(([{ data }, profile]) => {
+          const last = data
+            .filter((m) => m.bodyweight)
+            .sort((a, b) => b.date.localeCompare(a.date))[0];
+          setBody({ weight: last?.bodyweight, profile });
+        })
+        .catch((err) => console.error(err)); // meals work without targets
+    }, [])
+  );
 
   const todayMeals = useMemo(
     () => meals.filter((m) => m.date === todayStr()),
@@ -238,29 +265,52 @@ export default function NutritionScreen() {
               </View>
             </View>
             <View style={{ marginTop: 16 }}>
+              {targets && (
+                <MacroBar
+                  label="Calories"
+                  value={dailyTotals.calories}
+                  target={targets.calories}
+                  color={theme.colors.primary}
+                  unit="kcal"
+                />
+              )}
               <MacroBar
                 label="Protein"
                 value={dailyTotals.protein}
+                target={targets?.protein}
                 color="#8884d8"
               />
               <MacroBar
                 label="Carbs"
                 value={dailyTotals.carbohydrates}
+                target={targets?.carbohydrates}
                 color="#82ca9d"
               />
-              <MacroBar label="Fat" value={dailyTotals.fat} color="#ff7300" />
+              <MacroBar
+                label="Fat"
+                value={dailyTotals.fat}
+                target={targets?.fat}
+                color="#ff7300"
+              />
               <MacroBar
                 label="Fiber"
                 value={dailyTotals.fiber}
                 color="#ffc658"
-                max={50}
               />
               <MacroBar
                 label="Sugar"
                 value={dailyTotals.sugar}
                 color="#e91e63"
-                max={50}
               />
+              {body && (
+                <Text style={{ fontSize: 12, opacity: 0.7 }}>
+                  {targets
+                    ? `Daily targets for your last saved weight, ${body.weight} kg.`
+                    : body.profile
+                      ? 'Save your weight on the Measurements tab to see daily targets.'
+                      : 'Set your daily targets on the Nutrition page of the web app.'}
+                </Text>
+              )}
             </View>
           </Card.Content>
         </Card>
