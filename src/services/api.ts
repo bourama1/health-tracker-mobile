@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { toDateStr } from '../utils/date';
+import { NutritionProfile } from '../utils/macroTargets';
 import {
   SleepRecord,
   Measurement,
@@ -132,6 +133,10 @@ export const getAllJournalEntries = () =>
   api.get<any[]>('/mental-health/journal');
 
 // Nutrition
+export const getNutritionProfile = () =>
+  api
+    .get<{ nutrition_profile?: NutritionProfile | null }>('/user/settings')
+    .then((res) => res.data.nutrition_profile || null);
 export const getNutritionDiary = (from: string, to: string) =>
   api.get<{ items: any[] }>(`/nutrition/diary?from=${from}&to=${to}`);
 export const getNutritionSummary = () => api.get<any[]>('/nutrition/summary');
