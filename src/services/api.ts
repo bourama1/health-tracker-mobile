@@ -31,6 +31,11 @@ export const syncGoogleFitSleep = (days: number, tz: string) =>
     `/fit/sync-sleep?days=${days}&tz=${encodeURIComponent(tz)}`
   );
 
+export const syncGoogleFitFood = (days: number, tz: string) =>
+  api.post<{ message: string }>(
+    `/fit/sync-food?days=${days}&tz=${encodeURIComponent(tz)}`
+  );
+
 export const syncGarmin = (days: number, tz: string) =>
   api.post<{ message: string }>(
     `/garmin/sync?days=${days}&tz=${encodeURIComponent(tz)}`

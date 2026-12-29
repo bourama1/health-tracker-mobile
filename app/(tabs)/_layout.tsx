@@ -5,7 +5,7 @@ import { Tabs } from 'expo-router';
 import Colors from '@/constants/Colors';
 import { useColorScheme } from '@/components/useColorScheme';
 import { useClientOnlyValue } from '@/components/useClientOnlyValue';
-import { syncGarmin } from '@/src/services/api';
+import { syncGarmin, syncGoogleFitFood } from '@/src/services/api';
 
 // You can explore the built-in icon families and icons on the web at https://icons.expo.fyi/
 function TabBarIcon(props: {
@@ -22,6 +22,7 @@ export default function TabLayout() {
   useEffect(() => {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
     syncGarmin(7, tz).catch(() => {});
+    syncGoogleFitFood(7, tz).catch(() => {});
   }, []);
 
   return (
