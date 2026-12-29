@@ -33,7 +33,6 @@ import {
 import * as Notifications from 'expo-notifications';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Audio } from 'expo-av';
-import Constants from 'expo-constants';
 import {
   getPlans,
   getWorkouts,
@@ -45,6 +44,7 @@ import {
   addWorkout,
   updateDayExercises,
 } from '@/src/services/api';
+import { toDateStr } from '@/src/utils/date';
 import {
   WorkoutPlan,
   WorkoutDay,
@@ -64,7 +64,7 @@ function formatExercisePrescription(ex: any): string {
   const repsLabel =
     ex.reps_min || ex.reps_max
       ? `${ex.reps_min ?? '?'}${ex.reps_max ? `-${ex.reps_max}` : ''}`
-      : ex.reps ?? ex.default_reps;
+      : (ex.reps ?? ex.default_reps);
   if (sets && repsLabel) parts.push(`${sets} x ${repsLabel} reps`);
   else if (sets) parts.push(`${sets} sets`);
   else if (repsLabel) parts.push(`${repsLabel} reps`);
@@ -80,7 +80,8 @@ function formatExercisePrescription(ex: any): string {
 if (Platform.OS !== 'web') {
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
       shouldPlaySound: true,
       shouldSetBadge: false,
     }),
@@ -91,7 +92,7 @@ const TIMER_NOTIFICATION_ID = 'rest-timer-ongoing';
 
 // ─── Rest Timer ──────────────────────────────────────────────────────────────
 
-function RestTimer({
+export function RestTimer({
   seconds,
   onDone,
 }: {
@@ -100,10 +101,12 @@ function RestTimer({
 }) {
   const [remaining, setRemaining] = useState(seconds);
   const endTimeRef = useRef(Date.now() + seconds * 1000);
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const soundRef = useRef<Audio.Sound | null>(null);
   const finishNotificationIdRef = useRef<string | null>(null);
-  const [alarmActive, setAlarmActive] = useState(false);
+  const alarmActiveRef = useRef(false);
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
 
   const cleanup = useCallback(async () => {
     if (timerRef.current) clearInterval(timerRef.current);
@@ -126,8 +129,8 @@ function RestTimer({
   }, []);
 
   const playAlarm = useCallback(async () => {
-    if (alarmActive || Platform.OS === 'web') return;
-    setAlarmActive(true);
+    if (alarmActiveRef.current || Platform.OS === 'web') return;
+    alarmActiveRef.current = true;
 
     // Vibrate repeatedly (pattern, repeat=true)
     Vibration.vibrate([0, 500, 200, 500], true);
@@ -149,21 +152,24 @@ function RestTimer({
           text: 'Dismiss',
           onPress: async () => {
             await cleanup();
-            onDone();
+            onDoneRef.current();
           },
         },
       ],
       { cancelable: false }
     );
-  }, [alarmActive, onDone, cleanup]);
+  }, [cleanup]);
 
+  // Must run once per timer: every run schedules another alert
   useEffect(() => {
+    let unmounted = false;
+
     async function initTimer() {
       if (Platform.OS === 'web') return;
 
       // 1. Request permissions
       const { status } = await Notifications.requestPermissionsAsync();
-      if (status !== 'granted') return;
+      if (status !== 'granted' || unmounted) return;
 
       // 2. Setup Android Channels
       if (Platform.OS === 'android') {
@@ -183,26 +189,17 @@ function RestTimer({
         });
       }
 
-      // 3. Ongoing Notification (with native Chronometer for reliable background countdown)
+      // 3. Ongoing Notification
       await Notifications.scheduleNotificationAsync({
         identifier: TIMER_NOTIFICATION_ID,
         content: {
           title: 'Resting...',
-          body:
-            Platform.OS === 'android'
-              ? 'Countdown in progress'
-              : `Time left: ${seconds}s`,
+          body: `Until ${new Date(endTimeRef.current).toLocaleTimeString()}`,
           sticky: true,
           color: '#6200ee',
-          android: {
-            channelId: 'timer-updates',
-            showChronometer: true,
-            when: endTimeRef.current,
-            chronometerCountDown: true,
-            ongoing: true,
-          },
         },
-        trigger: null,
+        trigger:
+          Platform.OS === 'android' ? { channelId: 'timer-updates' } : null,
       });
 
       // 4. Background Finish Alert (System-handled)
@@ -212,14 +209,18 @@ function RestTimer({
             title: 'Rest Over!',
             body: 'Time for your next set.',
             sound: true,
-            android: { channelId: 'timer-alerts' },
           },
           trigger: {
-            seconds: seconds,
-            type: Notifications.SchedulableNotificationTriggerType
-              .TIME_INTERVAL,
+            // The permission prompt may have used up part of the rest
+            seconds: Math.max(
+              1,
+              Math.round((endTimeRef.current - Date.now()) / 1000)
+            ),
+            channelId: 'timer-alerts',
+            type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
           },
         });
+      if (unmounted) return cleanup();
 
       // 5. Load Alarm Sound for foreground use
       try {
@@ -227,6 +228,7 @@ function RestTimer({
           uri: 'https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3',
         });
         soundRef.current = sound;
+        if (unmounted) await cleanup();
       } catch (e) {
         console.log('Sound load failed', e);
       }
@@ -255,12 +257,12 @@ function RestTimer({
 
     return () => {
       subscription.remove();
-      // We don't call cleanup() here if alarm is active to let it keep ringing
-      if (!endTimeRef.current || Date.now() < endTimeRef.current) {
-        if (timerRef.current) clearInterval(timerRef.current);
-      }
+      unmounted = true;
+      if (timerRef.current) clearInterval(timerRef.current);
+      // An active alarm keeps ringing until it is dismissed
+      if (!alarmActiveRef.current) cleanup();
     };
-  }, [seconds, playAlarm]);
+  }, [playAlarm, cleanup]);
 
   const progress = remaining / seconds;
 
@@ -290,9 +292,6 @@ function RestTimer({
           color="#6200ee"
           style={styles.progressBar}
         />
-        <Text style={{ fontSize: 8, opacity: 0.5, marginTop: 4 }}>
-          * Native countdown active in notification tray
-        </Text>
       </Card.Content>
     </Card>
   );
@@ -512,14 +511,23 @@ function ActiveWorkout({
     }));
   };
 
+  // Sets start pre-filled from the template. Once any set is ticked, only the
+  // ticked ones count as done.
+  const doneSets = (exId: string) =>
+    Object.values(logs)
+      .flat()
+      .some((s) => s.completed)
+      ? logs[exId].filter((s) => s.completed)
+      : logs[exId];
+
   const handleSave = async () => {
     const flatLogs: any[] = [];
     Object.keys(logs).forEach((exId) => {
-      logs[exId].forEach((set, i) => {
+      doneSets(exId).forEach((set) => {
         if (set.weight !== '' || set.reps !== '' || set.tempo !== '') {
           flatLogs.push({
             exercise_id: exId,
-            set_number: i + 1,
+            set_number: logs[exId].indexOf(set) + 1,
             weight: set.weight !== '' ? parseFloat(set.weight) : null,
             reps: set.reps !== '' ? parseInt(set.reps) : null,
             rpe: set.rpe !== '' ? parseFloat(set.rpe) : null,
@@ -533,14 +541,14 @@ function ActiveWorkout({
     try {
       await addWorkout({
         day_id: day.id,
-        date: new Date().toISOString().split('T')[0],
+        date: toDateStr(new Date()),
         notes: sessionNotes || null,
         logs: flatLogs,
       });
 
       // Template update suggestion logic
       const newDayExercises = day.exercises.map((ex) => {
-        const sessionSets = logs[ex.exercise_id].filter(
+        const sessionSets = doneSets(ex.exercise_id).filter(
           (s) => s.weight !== '' || s.reps !== ''
         );
         if (sessionSets.length === 0) return ex;
@@ -614,7 +622,11 @@ function ActiveWorkout({
         </View>
 
         {restTimer && (
-          <RestTimer seconds={restTimer} onDone={() => setRestTimer(null)} />
+          <RestTimer
+            key={restTimer}
+            seconds={restTimer}
+            onDone={() => setRestTimer(null)}
+          />
         )}
 
         {day.exercises.map((ex) => {
@@ -1239,7 +1251,8 @@ export default function WorkoutsScreen() {
                                 styles.exerciseListRow,
                                 i < day.exercises.length - 1 && {
                                   borderBottomWidth: 1,
-                                  borderBottomColor: theme.colors.outlineVariant,
+                                  borderBottomColor:
+                                    theme.colors.outlineVariant,
                                 },
                               ]}
                             >

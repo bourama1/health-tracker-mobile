@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { toDateStr } from '../utils/date';
 import {
   SleepRecord,
   Measurement,
@@ -109,15 +110,13 @@ export const aiChat = (data: any) =>
 
 // Mental Health
 export const getMentalHealthEntries = () => api.get<any[]>('/mental-health');
-export const addMentalHealthEntry = (data: any) =>
-  api.post<any>('/mental-health', data);
+export const getCheckin = (date: string) =>
+  api.get<any>(`/mental-health/checkin/${date}`);
+export const saveCheckin = (data: any) =>
+  api.post<any>('/mental-health/checkin', data);
 export const deleteMentalHealthEntry = (id: number) =>
   api.delete(`/mental-health/${id}`);
 
-export const getJournalEntry = (date: string) =>
-  api.get<any>(`/mental-health/journal/${date}`);
-export const saveJournalEntry = (data: any) =>
-  api.post<any>('/mental-health/journal', data);
 export const getAllJournalEntries = () =>
   api.get<any[]>('/mental-health/journal');
 
@@ -131,7 +130,10 @@ export const deleteNutritionMeal = (id: number) =>
   api.delete(`/nutrition/diary/${id}`);
 
 // Stat Builder
-export const getStatBuilderData = () => api.get<any>('/stat-builder/data');
+export const getStatBuilderData = () =>
+  api.get<any>('/stat-builder/data', {
+    params: { today: toDateStr(new Date()) },
+  });
 export const updateStatBuilderStats = (stats: Record<string, number>) =>
   api.put('/stat-builder/stats', { stats });
 export const createStatBuilderSkill = (data: any) =>
@@ -146,9 +148,6 @@ export const toggleStatBuilderFreeze = (skill_id: number, date: string) =>
   api.post('/stat-builder/freeze', { skill_id, date });
 export const getStatBuilderLogs = (from: string, to: string) =>
   api.get<any[]>(`/stat-builder/logs?from=${from}&to=${to}`);
-export const calculateStatBuilderWeek = (from: string, to: string) =>
-  api.post('/stat-builder/calculate-week', { from, to });
-export const resetStatBuilderWeek = () => api.post('/stat-builder/reset-week');
 export const updateStatBuilderUnlock = (data: {
   xp_threshold: number;
   reward_text: string;

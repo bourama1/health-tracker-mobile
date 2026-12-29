@@ -27,16 +27,17 @@ import {
   addNutritionMeal,
   deleteNutritionMeal,
 } from '@/src/services/api';
+import { toDateStr } from '@/src/utils/date';
 
 const { width } = Dimensions.get('window');
 
 const MEAL_NAMES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
 
-const todayStr = () => new Date().toISOString().split('T')[0];
+const todayStr = () => toDateStr(new Date());
 const weekAgo = () => {
   const d = new Date();
   d.setDate(d.getDate() - 7);
-  return d.toISOString().split('T')[0];
+  return toDateStr(d);
 };
 
 const MacroBar = ({

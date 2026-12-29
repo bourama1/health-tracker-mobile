@@ -84,7 +84,7 @@ export default function TabLayout() {
         options={{
           title: 'Quests',
           tabBarIcon: ({ color }) => (
-            <TabBarIcon name="list-check" color={color} />
+            <TabBarIcon name="check-square-o" color={color} />
           ),
         }}
       />

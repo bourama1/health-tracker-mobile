@@ -19,10 +19,11 @@ import {
 import { LineChart } from 'react-native-chart-kit';
 import {
   getMentalHealthEntries,
-  addMentalHealthEntry,
+  getCheckin,
+  saveCheckin,
   getAllJournalEntries,
-  saveJournalEntry,
 } from '@/src/services/api';
+import { toDateStr } from '@/src/utils/date';
 import { Dimensions } from 'react-native';
 
 const { width } = Dimensions.get('window');
@@ -64,9 +65,7 @@ export default function MentalHealthScreen() {
   const [entries, setEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedMetric, setSelectedMetric] = useState('energy');
-  const [formDate, setFormDate] = useState(
-    new Date().toISOString().split('T')[0]
-  );
+  const [formDate, setFormDate] = useState(toDateStr(new Date()));
   const [formValues, setFormValues] = useState<Record<string, number | null>>({
     energy: null,
     mood: null,
@@ -74,6 +73,7 @@ export default function MentalHealthScreen() {
     physicality: null,
     connectivity: null,
   });
+  const [loadedDate, setLoadedDate] = useState('');
   const [formNotes, setFormNotes] = useState('');
   const [journalPrompts, setJournalPrompts] = useState({
     prompt1: '',
@@ -115,15 +115,49 @@ export default function MentalHealthScreen() {
     fetchJournal();
   }, [fetchJournal]);
 
+  // Show what is already stored for the day, so saving never replaces it with
+  // an empty form. Saving stays off until the day is loaded.
+  useEffect(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(formDate)) return;
+    let stale = false;
+    const load = async () => {
+      try {
+        const { mental, journal } = (await getCheckin(formDate)).data;
+        if (stale) return;
+        setFormValues(
+          Object.fromEntries(
+            metrics.map((m) => [m.key, mental?.[m.key] ?? null])
+          )
+        );
+        setFormNotes(mental?.notes ?? '');
+        setJournalPrompts({
+          prompt1: journal?.prompt1 ?? '',
+          prompt2: journal?.prompt2 ?? '',
+          prompt3: journal?.prompt3 ?? '',
+          prompt4: journal?.prompt4 ?? '',
+        });
+        setLoadedDate(formDate);
+      } catch (err) {
+        if (stale) return;
+        Alert.alert('Error', 'Could not load this day', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Retry', onPress: load },
+        ]);
+      }
+    };
+    setLoadedDate('');
+    load();
+    return () => {
+      stale = true;
+    };
+  }, [formDate]);
+
   const handleSave = async () => {
     try {
-      await addMentalHealthEntry({
+      await saveCheckin({
         date: formDate,
         ...formValues,
         notes: formNotes,
-      });
-      await saveJournalEntry({
-        date: formDate,
         ...journalPrompts,
       });
       fetchData();
@@ -290,7 +324,11 @@ export default function MentalHealthScreen() {
               />
             ))}
 
-            <Button mode="contained" onPress={handleSave}>
+            <Button
+              mode="contained"
+              onPress={handleSave}
+              disabled={loadedDate !== formDate}
+            >
               Save Check-In
             </Button>
           </Card.Content>

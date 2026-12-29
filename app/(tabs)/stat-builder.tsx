@@ -31,6 +31,7 @@ import {
   getStatBuilderLogs,
   updateStatBuilderUnlock,
 } from '@/src/services/api';
+import { toDateStr } from '@/src/utils/date';
 
 const STAT_CONFIG = [
   { key: 'strength', label: 'Strength', color: '#e53935', icon: '💪' },
@@ -43,14 +44,6 @@ const STAT_CONFIG = [
 
 const FREEZE_COLOR = '#4fc3f7';
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-// Local-date-safe YYYY-MM-DD formatting (avoids UTC-shift bugs from toISOString).
-const toDateStr = (d: Date) => {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-};
 
 const startOfMonth = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 
@@ -68,8 +61,10 @@ export default function StatBuilder() {
     message: '',
     severity: 'success' as 'success' | 'error',
   });
-  const showSnackbar = (message: string, severity: 'success' | 'error' = 'success') =>
-    setSnackbar({ visible: true, message, severity });
+  const showSnackbar = (
+    message: string,
+    severity: 'success' | 'error' = 'success'
+  ) => setSnackbar({ visible: true, message, severity });
 
   const todayStr = useMemo(() => toDateStr(new Date()), []);
   const [currentMonth, setCurrentMonth] = useState(() =>
@@ -310,7 +305,8 @@ export default function StatBuilder() {
     const newDateStr = toDateStr(d);
     setSelectedDate(newDateStr);
     const newMonth = startOfMonth(d);
-    if (newMonth.getTime() !== currentMonth.getTime()) setCurrentMonth(newMonth);
+    if (newMonth.getTime() !== currentMonth.getTime())
+      setCurrentMonth(newMonth);
   };
 
   const selectedDateLabel = useMemo(() => {
@@ -486,7 +482,11 @@ export default function StatBuilder() {
           <View style={styles.selectedDayLabelRow}>
             <Text style={styles.selectedDayLabel}>{selectedDateLabel}</Text>
             {selectedDate === todayStr && (
-              <Chip compact style={styles.todayChip} textStyle={{ fontSize: 11 }}>
+              <Chip
+                compact
+                style={styles.todayChip}
+                textStyle={{ fontSize: 11 }}
+              >
                 Today
               </Chip>
             )}
@@ -512,7 +512,9 @@ export default function StatBuilder() {
                 <View style={styles.skillSectionHeader}>
                   <Text style={styles.skillSectionIcon}>{sc.icon}</Text>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.skillSectionTitle, { color: sc.color }]}>
+                    <Text
+                      style={[styles.skillSectionTitle, { color: sc.color }]}
+                    >
                       {sc.label}
                     </Text>
                   </View>
@@ -703,10 +705,7 @@ export default function StatBuilder() {
             <Button onPress={() => setSkillDialog({ open: false, edit: null })}>
               Cancel
             </Button>
-            <Button
-              onPress={handleSaveSkill}
-              disabled={!skillForm.name.trim()}
-            >
+            <Button onPress={handleSaveSkill} disabled={!skillForm.name.trim()}>
               Save
             </Button>
           </Dialog.Actions>
