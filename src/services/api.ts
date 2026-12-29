@@ -31,8 +31,10 @@ export const syncGoogleFitSleep = (days: number, tz: string) =>
     `/fit/sync-sleep?days=${days}&tz=${encodeURIComponent(tz)}`
   );
 
-export const syncUltrahuman = (days: number) =>
-  api.get<{ message: string }>(`/ultrahuman/sync?days=${days}`);
+export const syncGarmin = (days: number, tz: string) =>
+  api.post<{ message: string }>(
+    `/garmin/sync?days=${days}&tz=${encodeURIComponent(tz)}`
+  );
 
 // Measurements
 export const getMeasurements = () => api.get<Measurement[]>('/measurements');
@@ -46,6 +48,8 @@ export const getWorkouts = (limit = 50) =>
   api.get<WorkoutSession[]>(`/workouts/sessions?limit=${limit}`);
 export const addWorkout = (data: any) =>
   api.post<WorkoutSession>('/workouts/sessions', data);
+export const updateWorkout = (id: number, data: any) =>
+  api.put<{ message: string }>(`/workouts/sessions/${id}`, data);
 export const deleteWorkout = (id: number) =>
   api.delete(`/workouts/sessions/${id}`);
 

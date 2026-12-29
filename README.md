@@ -5,7 +5,7 @@ Health Tracker Mobile is a React Native application built with Expo, designed to
 ## Features
 
 - **Dashboard**: A comprehensive summary of your daily status, including sleep score, workout completion, and recent measurements.
-- **Sleep Tracking**: Record and visualize sleep data, including sleep score, RHR (Resting Heart Rate), and sleep stages. Sync data with Google Fit and Ultrahuman.
+- **Sleep Tracking**: Record and visualize sleep data, including sleep score, RHR (Resting Heart Rate), and sleep stages. Sync data with Google Fit and Garmin.
 - **Workouts**: Select and follow workout plans, track sets, reps, and weight, and view exercise history and performance suggestions.
 - **Measurements**: Track various body measurements (weight, chest, waist, etc.) and visualize progress over time with charts.
 - **Progress Photos**: Upload and compare progress photos from different dates to see visual changes.
