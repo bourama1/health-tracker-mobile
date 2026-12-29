@@ -179,7 +179,9 @@ export const updateTodoTask = (id: number, data: any) =>
 export const deleteTodoTask = (id: number) =>
   api.delete<{ message: string }>(`/todo/tasks/${id}`);
 export const completeTodoTask = (id: number) =>
-  api.post<any>(`/todo/tasks/${id}/complete`);
+  api.post<any>(`/todo/tasks/${id}/complete`, null, {
+    params: { today: toDateStr(new Date()) },
+  });
 export const uncompleteTodoTask = (id: number) =>
   api.post<any>(`/todo/tasks/${id}/uncomplete`);
 
